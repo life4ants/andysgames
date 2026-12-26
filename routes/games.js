@@ -189,24 +189,29 @@ router.get('/user/:userId/total-time', async (req, res) => {
   }
 });
 
-// GET /api/games/all  → returns all game sessions
-router.get('/all', async (req, res) => {
-  try {
-    const games = await all(
-      `SELECT 
+// GET /api/games           → returns all game sessions
+// GET /api/games?limit=10  → returns first 10 games
+router.get('/', async (req, res) => {
+  const limit = parseInt(req.query.limit);
+  let query = `SELECT 
          g.id, g.userId, g.sessionId, g.game_name, g.level, g.game_time, g.status, g.played_at, g.isMobile,
          u.name AS player_name
        FROM games g
        LEFT JOIN users u ON g.userId = u.userId
        ORDER BY g.played_at DESC`
-    );
+  const params = []
+  try {
+    if (!isNaN(limit) && limit > 0) {
+      query += ` LIMIT ?`;
+      params.push(limit);
+    }
+    const games = await all(query, params);
 
     res.json({
       success: true,
       count: games.length,
       games
     });
-    console.log("sent all games")
   } catch (err) {
     console.error('Error fetching all games:', err);
     res.status(500).json({
@@ -220,15 +225,7 @@ router.get('/all', async (req, res) => {
 // GET /api/games/highscores?level=0
 router.get('/highscores', async (req, res) => {
   // Get requested level (optional – if missing → return all levels)
-  const requestedLevel = req.query.level ? parseInt(req.query.level, 10) : null;
-
-  // Validate level (if provided)
-  if (requestedLevel !== null && (isNaN(requestedLevel) || requestedLevel < 0)) {
-    return res.status(400).json({
-      success: false,
-      error: 'Invalid level parameter'
-    });
-  }
+  const requestedLevel = parseInt(req.query.level)
 
   try {
     let query = `
@@ -255,7 +252,7 @@ router.get('/highscores', async (req, res) => {
     const params = [];
 
     // If specific level requested → add filter
-    if (requestedLevel !== null) {
+    if (!isNaN(requestedLevel) && requestedLevel >= 0) {
       query += ` AND g.level = ?`;
       params.push(requestedLevel);
     }
@@ -287,11 +284,11 @@ router.get('/highscores', async (req, res) => {
     res.json({
       success: true,
       requested_level: requestedLevel ?? 'all',
-      total_records: highScores.length,
+      total_records: grouped.length,
       highscores: grouped
     });
 
-    console.log(`Highscores served – ${highScores.length} records`);
+    console.log(`Highscores served – ${grouped.length} records`);
   } catch (err) {
     console.error('Error fetching highscores:', err.message);
     res.status(500).json({
