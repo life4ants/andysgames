@@ -33,3 +33,34 @@ app.use('/api/errors', errorsRouter);
 app.listen(PORT, () => 
     console.log(`${new Date().toLocaleTimeString()}: Listening on ${ PORT }`)
     )
+
+
+const fs = require('fs');
+const path = require('path');
+
+const LOG_FILE = path.join(__dirname, 'app.log');
+const MAX_SIZE = 5 * 1024 * 1024; // 5 MB
+
+function rotateLogIfNeeded() {
+  try {
+    if (fs.existsSync(LOG_FILE)) {
+      const stats = fs.statSync(LOG_FILE);
+      if (stats.size > MAX_SIZE) {
+        const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+        fs.renameSync(LOG_FILE, `${LOG_FILE}.${timestamp}`);
+      }
+    }
+  } catch (err) {
+    // ignore
+  }
+}
+
+function log(message) {
+  rotateLogIfNeeded();
+  const line = `[${new Date().toISOString()}] ${message}\n`;
+  fs.appendFileSync(LOG_FILE, line);
+}
+
+// Override console
+console.log = (...args) => log(args.join(' '));
+console.error = (...args) => log('ERROR: ' + args.join(' '));

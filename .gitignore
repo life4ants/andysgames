@@ -7,6 +7,7 @@ package-lock.json
 # Local development
 *.env
 *.dev
+*.log
 .DS_Store
 other_imgs
 

@@ -283,12 +283,12 @@ router.get('/highscores', async (req, res) => {
 
     res.json({
       success: true,
-      requested_level: requestedLevel ?? 'all',
-      total_records: grouped.length,
+      requested_level: !isNaN(requestedLevel) ? requestedLevel : 'all',
+      total_records: highScores.length,
       highscores: grouped
     });
 
-    console.log(`Highscores served – ${grouped.length} records`);
+    console.log(`Highscores served – ${highScores.length} records`);
   } catch (err) {
     console.error('Error fetching highscores:', err.message);
     res.status(500).json({
